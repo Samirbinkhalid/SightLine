@@ -20,27 +20,29 @@ their live detections in a Three.js scene, and can read a concise summary aloud.
   clearly marked as pending, not fabricated.
 - `presentation/`: a short class-presentation outline.
 
-## Run it from GitHub (recommended)
+## Run locally on Windows (no Docker)
 
-Your friend needs **Docker Desktop** and an internet connection. They do not
-need to install Python, Node.js, or machine-learning packages.
+Install **Python 3.12** and **Node.js 20 or newer**:
 
-1. Clone the repository and open a terminal in its folder.
-2. Run:
+- [Download Python](https://www.python.org/downloads/) and enable the Python
+  Launcher during setup.
+- [Download Node.js](https://nodejs.org/).
 
-   ```powershell
-   docker compose up --build
-   ```
+Then clone this repository and double-click `run-local.bat` in the project
+folder. It sets up the required packages, starts both models, and opens the app
+at **http://127.0.0.1:5173**. The first run needs an internet connection to
+download packages and model weights and may take several minutes. Leave the
+two opened service windows running while using the app. Press Enter in the
+launcher window to stop it.
 
-3. On the first run, wait while Docker builds the app and downloads the
-   detector weights. This can take several minutes and needs a few GB of free
-   disk space.
-4. Open **http://localhost:8080** once the frontend container starts.
-5. To stop it, press **Ctrl+C**, then run `docker compose down`.
+The local launcher uses CPU-only PyTorch and does not require Docker or a
+graphics card. Keep several GB of free disk space for the Python packages and
+model weights.
 
-The project is configured for a local, self-contained demo. The computer needs
-internet access the first time to download model weights. The live predictions
-run on that computer.
+### Optional: run with Docker
+
+If Docker Desktop is already installed, run `docker compose up --build` from
+the project folder and open **http://localhost:8080**. Press Ctrl+C to stop.
 
 ## Papers and implementation scope
 
@@ -61,7 +63,7 @@ in the live demo and use the same confidence cutoff. Their reported paper result
 comparable: the papers use different datasets, evaluation protocols, hardware,
 and metrics. Instructor approval of the paper pair is still required.
 
-## Run locally
+## Manual developer setup
 
 Requirements: Node.js 20+ and Python 3.10-3.12.
 
