@@ -22,10 +22,11 @@ their live detections in a Three.js scene, and can read a concise summary aloud.
 
 ## Run locally on Windows (no Docker)
 
-Install **Python 3.12** and **Node.js 20 or newer**:
+Install **Python 3.12** and **Node.js 20 or newer**. If the Windows `py`
+command is already available, open PowerShell and run `py install 3.12`.
+Otherwise, install Python from the link below and enable the Python Launcher:
 
-- [Download Python](https://www.python.org/downloads/) and enable the Python
-  Launcher during setup.
+- [Download Python](https://www.python.org/downloads/).
 - [Download Node.js](https://nodejs.org/).
 
 Then clone this repository and double-click `run-local.bat` in the project
