@@ -8,8 +8,12 @@ from PIL import Image
 from pycocotools.coco import COCO
 from pycocotools.cocoeval import COCOeval
 from torchvision.models.detection import (
+    FasterRCNN_ResNet50_FPN_V2_Weights,
     RetinaNet_ResNet50_FPN_V2_Weights,
+    SSDLite320_MobileNet_V3_Large_Weights,
+    fasterrcnn_resnet50_fpn_v2,
     retinanet_resnet50_fpn_v2,
+    ssdlite320_mobilenet_v3_large,
 )
 from torchvision.transforms.functional import pil_to_tensor
 from ultralytics import YOLO
@@ -17,7 +21,7 @@ from ultralytics import YOLO
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Evaluate the two Sightline detectors on the same COCO instances split."
+        description="Evaluate all four Sightline detectors on the same COCO instances split."
     )
     parser.add_argument("--images", required=True, type=Path, help="COCO image directory")
     parser.add_argument("--annotations", required=True, type=Path, help="COCO instances JSON")
@@ -30,6 +34,37 @@ def parse_args() -> argparse.Namespace:
 
 def weight_size_mb(model: torch.nn.Module) -> float:
     return sum(tensor.numel() * tensor.element_size() for tensor in model.state_dict().values()) / 1e6
+
+
+def append_torchvision_predictions(
+    output: list[dict],
+    image_id: int,
+    category_names: list[str],
+    prediction: dict,
+    category_name_to_id: dict[str, int],
+    confidence: float,
+) -> None:
+    for box, label_id, score in zip(
+        prediction["boxes"].cpu(),
+        prediction["labels"].cpu(),
+        prediction["scores"].cpu(),
+    ):
+        score_value = float(score.item())
+        if score_value < confidence:
+            continue
+        class_name = category_names[int(label_id.item())]
+        category_id = category_name_to_id.get(class_name)
+        if category_id is None:
+            continue
+        x1, y1, x2, y2 = [float(value) for value in box.tolist()]
+        output.append(
+            {
+                "image_id": image_id,
+                "category_id": category_id,
+                "bbox": [x1, y1, x2 - x1, y2 - y1],
+                "score": score_value,
+            }
+        )
 
 
 def main() -> None:
@@ -52,11 +87,38 @@ def main() -> None:
 
     yolo = YOLO("yolov5su.pt")
     retina_weights = RetinaNet_ResNet50_FPN_V2_Weights.DEFAULT
-    retina = retinanet_resnet50_fpn_v2(weights=retina_weights).to(device).eval()
-    retina_names = retina_weights.meta["categories"]
+    ssdlite_weights = SSDLite320_MobileNet_V3_Large_Weights.DEFAULT
+    fasterrcnn_weights = FasterRCNN_ResNet50_FPN_V2_Weights.DEFAULT
+    torchvision_models = {
+        "retinanet": (
+            retinanet_resnet50_fpn_v2(
+                weights=retina_weights, score_thresh=args.confidence
+            ).to(device).eval(),
+            retina_weights.meta["categories"],
+        ),
+        "ssdlite": (
+            ssdlite320_mobilenet_v3_large(
+                weights=ssdlite_weights, score_thresh=args.confidence
+            ).to(device).eval(),
+            ssdlite_weights.meta["categories"],
+        ),
+        "fasterrcnn": (
+            fasterrcnn_resnet50_fpn_v2(
+                weights=fasterrcnn_weights, box_score_thresh=args.confidence
+            ).to(device).eval(),
+            fasterrcnn_weights.meta["categories"],
+        ),
+    }
     models = {
         "yolov5": {"size_mb": weight_size_mb(yolo.model), "predictions": [], "times": []},
-        "retinanet": {"size_mb": weight_size_mb(retina), "predictions": [], "times": []},
+        **{
+            model_id: {
+                "size_mb": weight_size_mb(model),
+                "predictions": [],
+                "times": [],
+            }
+            for model_id, (model, _) in torchvision_models.items()
+        },
     }
 
     for image_id in image_ids:
@@ -94,30 +156,21 @@ def main() -> None:
                     }
                 )
 
-        started = time.perf_counter()
-        tensor = pil_to_tensor(image).to(device).float() / 255.0
-        with torch.inference_mode():
-            prediction = retina([tensor])[0]
-        if device.type == "cuda":
-            torch.cuda.synchronize()
-        models["retinanet"]["times"].append((time.perf_counter() - started) * 1000)
-        for box, label_id, score in zip(
-            prediction["boxes"].cpu(),
-            prediction["labels"].cpu(),
-            prediction["scores"].cpu(),
-        ):
-            class_name = retina_names[int(label_id.item())]
-            category_id = category_name_to_id.get(class_name)
-            if category_id is None:
-                continue
-            x1, y1, x2, y2 = [float(value) for value in box.tolist()]
-            models["retinanet"]["predictions"].append(
-                {
-                    "image_id": image_id,
-                    "category_id": category_id,
-                    "bbox": [x1, y1, x2 - x1, y2 - y1],
-                    "score": float(score.item()),
-                }
+        for model_id, (model, category_names) in torchvision_models.items():
+            started = time.perf_counter()
+            tensor = pil_to_tensor(image).to(device).float() / 255.0
+            with torch.inference_mode():
+                prediction = model([tensor])[0]
+            if device.type == "cuda":
+                torch.cuda.synchronize()
+            models[model_id]["times"].append((time.perf_counter() - started) * 1000)
+            append_torchvision_predictions(
+                models[model_id]["predictions"],
+                image_id,
+                category_names,
+                prediction,
+                category_name_to_id,
+                args.confidence,
             )
 
     summary = {
@@ -125,7 +178,10 @@ def main() -> None:
         "image_count": len(image_ids),
         "confidence_threshold": args.confidence,
         "device": str(device),
-        "image_size": "original input; YOLO internally resizes to 640",
+        "image_size": (
+            "Original input; YOLO uses 640 and torchvision detectors apply their "
+            "model-default resizing."
+        ),
         "warmup": "No separate warm-up pass; first measured request may include setup overhead.",
         "models": {},
     }

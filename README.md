@@ -1,8 +1,9 @@
 # Sightline: Intelligent Visual Assistant
 
 Sightline is an assistive-technology project prototype for exploring indoor and
-outdoor scenes. It runs two object detectors on the same uploaded image, compares
-their live detections in a Three.js scene, and can read a concise summary aloud.
+outdoor scenes. It runs four object detectors on the same uploaded image,
+compares their live detections in a Three.js scene, and can read a concise
+summary aloud.
 
 > **Safety:** This is a research/demo prototype, not a mobility aid. Detection
 > results can be delayed, incomplete, or wrong. Do not rely on it to cross roads,
@@ -12,10 +13,10 @@ their live detections in a Three.js scene, and can read a concise summary aloud.
 
 - `frontend/`: Three.js comparison interface with image upload, live API calls,
   loading/error states, keyboard-accessible controls, and speech synthesis.
-- `backend/space/`: Docker-based Hugging Face Space API. `POST /api/compare`
-  returns detections from YOLOv5 and RetinaNet; `GET /health` reports readiness.
-- `evaluation/`: COCO evaluation script that runs both detectors against the same
-  COCO annotation file and reports mAP, inference time, and model state-dict size.
+- `backend/space/`: FastAPI inference service. `POST /api/compare` returns
+  detections from all four models; `GET /health` reports readiness.
+- `evaluation/`: COCO evaluation script that runs all four detectors against the
+  same COCO annotation file and reports mAP, inference time, and model size.
 - `report/`: structured report draft; results that require local evaluation are
   clearly marked as pending, not fabricated.
 - `presentation/`: a short class-presentation outline.
@@ -30,11 +31,12 @@ Otherwise, install Python from the link below and enable the Python Launcher:
 - [Download Node.js](https://nodejs.org/).
 
 Then clone this repository and double-click `run-local.bat` in the project
-folder. It sets up the required packages, starts both models, and opens the app
+folder. It sets up the required packages, starts all four models, and opens the app
 at **http://127.0.0.1:5173**. The first run needs an internet connection to
 download packages and model weights and may take several minutes. Leave the
 two opened service windows running while using the app. Press Enter in the
-launcher window to stop it.
+launcher window to stop it. After updating the project, stop and rerun the
+launcher so the API reloads the updated models.
 
 The local launcher uses CPU-only PyTorch and does not require Docker or a
 graphics card. Keep several GB of free disk space for the Python packages and
@@ -59,8 +61,12 @@ classes. The paper does not provide its trained checkpoint in the attachment.
 This project therefore uses Ultralytics' public YOLOv5u checkpoint as a
 **YOLOv5-family proxy**, not a reproduction of the paper's width-scaled,
 pruned, and quantized model. RetinaNet uses torchvision's public COCO weights
-to represent the second paper's detector. Both models receive the same image
-in the live demo and use the same confidence cutoff. Their reported paper results are not directly
+to represent the second paper's detector.
+
+The demo also includes two extra baselines that are not in the selected papers:
+torchvision SSDLite MobileNetV3 Large and Faster R-CNN ResNet-50 FPN V2. All
+four detectors use public COCO-pretrained weights and receive the same image in
+the live demo. The two papers' reported results are not directly
 comparable: the papers use different datasets, evaluation protocols, hardware,
 and metrics. Instructor approval of the paper pair is still required.
 
@@ -102,7 +108,7 @@ VITE_API_URL=https://YOUR-SPACE.hf.space
 
 No Hugging Face token is needed for a public Space. Do not commit credentials.
 
-## Evaluate both models on the same COCO split
+## Evaluate all four models on the same COCO split
 
 Install the evaluation requirements from the project root, download the COCO
 validation images and matching instances annotations. In the environment that
@@ -126,6 +132,8 @@ python evaluation\evaluate_coco.py `
 Use `--limit 100` for a quick smoke test (not a reportable benchmark). The
 script writes a JSON summary and per-model COCO predictions under
 `evaluation\results\`. Report the full validation split for official metrics.
+The benchmark runs four models sequentially and can take considerably longer
+than the live four-model demo.
 Inference speed depends on hardware; include hardware, image size, confidence
 threshold, warm-up policy, and dataset subset alongside all reported numbers.
 The reported size is the in-memory state-dict tensor size, not the compressed
@@ -144,16 +152,16 @@ to the Hugging Face Model Hub.
 
 ### GitHub Pages
 
-Push this repository to GitHub, then enable **Settings → Pages → GitHub Actions**.
+Push the repository to GitHub, then enable **Settings → Pages → GitHub Actions**.
 The included workflow builds and publishes the frontend on pushes to `main`.
 Set `VITE_API_URL` in the workflow/repository Actions variables to your public
 Space URL before deployment. The live site URL will be
-`https://<your-github-username>.github.io/intelligent-visual-assistant/`.
+`https://samirbinkhalid.github.io/ML_Project/`.
 
-The remote repository, Hugging Face Space, and live URL cannot be created from
-this workspace until the project owner authenticates and creates/authorizes
-those resources. The commands above are the deployment path; no fake live links
-or credentials are included.
+The public GitHub repository already exists, but the latest local commits must
+still be pushed with `git push -u origin main`. A hosted frontend needs both
+GitHub Pages enabled and a public inference API URL; neither a Hugging Face
+Space nor a live demo URL has been created yet.
 
 ## API
 
@@ -164,7 +172,7 @@ curl.exe -X POST "http://127.0.0.1:7860/api/compare" `
   -F "image=@sample.jpg"
 ```
 
-Response format:
+Example response format (latency values are illustrative, not benchmark results):
 
 ```json
 {
@@ -179,8 +187,20 @@ Response format:
     },
     {
       "id": "retinanet",
-      "name": "RetinaNet ResNet-50 FPN (COCO pretrained)",
+      "name": "RetinaNet ResNet-50 FPN V2 (COCO pretrained)",
       "inference_ms": 74.6,
+      "detections": []
+    },
+    {
+      "id": "ssdlite",
+      "name": "SSDLite MobileNetV3 Large (COCO pretrained)",
+      "inference_ms": 22.8,
+      "detections": []
+    },
+    {
+      "id": "fasterrcnn",
+      "name": "Faster R-CNN ResNet-50 FPN V2 (COCO pretrained)",
+      "inference_ms": 96.4,
       "detections": []
     }
   ]
@@ -201,6 +221,10 @@ from the models.
   <https://docs.ultralytics.com/models/yolov5/>
 - Torchvision. RetinaNet model documentation:
   <https://pytorch.org/vision/stable/models/retinanet.html>
+- Torchvision. SSDLite MobileNetV3 Large documentation:
+  <https://pytorch.org/vision/stable/models/ssdlite.html>
+- Torchvision. Faster R-CNN documentation:
+  <https://pytorch.org/vision/stable/models/faster_rcnn.html>
 - COCO dataset: <https://cocodataset.org/>
 - Three.js: <https://threejs.org/>
 - FastAPI: <https://fastapi.tiangolo.com/>

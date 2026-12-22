@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#07131c" />
     <meta
       name="description"
-      content="Compare two live object detectors in a 3D visual assistant prototype."
+      content="Compare four live object detectors in a 3D visual assistant prototype."
     />
     <title>Sightline — Visual Assistant Lab</title>
   </head>
@@ -25,7 +25,7 @@
           <p class="eyebrow">COMPUTER VISION · ACCESSIBILITY</p>
           <h1>See the scene.<br /><span>Compare the signal.</span></h1>
           <p class="intro-copy">
-            Explore how two object detectors interpret one image. Upload a scene
+            Explore how four object detectors interpret one image. Upload a scene
             to populate a live 3D comparison with model predictions.
           </p>
         </section>
@@ -48,8 +48,10 @@
               <div id="scene-tooltip" class="scene-tooltip" hidden></div>
             </div>
             <div class="legend" aria-label="Model legend">
-              <span><i class="legend-dot model-a"></i> YOLOv5</span>
+              <span><i class="legend-dot model-a"></i> YOLOv5u</span>
               <span><i class="legend-dot model-b"></i> RetinaNet</span>
+              <span><i class="legend-dot model-c"></i> SSDLite</span>
+              <span><i class="legend-dot model-d"></i> Faster R-CNN</span>
               <span class="legend-note">Point height and size = confidence</span>
             </div>
           </div>
@@ -104,6 +106,16 @@
               <h3>RetinaNet</h3>
               <p>Waiting for an image</p>
             </article>
+            <article class="result-card placeholder">
+              <span class="model-label model-c-text">MODEL C</span>
+              <h3>SSDLite MobileNetV3 Large</h3>
+              <p>Waiting for an image</p>
+            </article>
+            <article class="result-card placeholder">
+              <span class="model-label model-d-text">MODEL D</span>
+              <h3>Faster R-CNN ResNet-50 FPN V2</h3>
+              <p>Waiting for an image</p>
+            </article>
           </div>
         </section>
 
@@ -117,8 +129,9 @@
             for its modified YOLOv5 and <strong>76.41% mAP at 89 FPS</strong>
             after compression. RetinaNet's original paper reports COCO test-dev
             AP; these paper results use different data and protocols and are not
-            a head-to-head benchmark. Run the included COCO evaluation for a
-            fairer comparison.
+            a head-to-head benchmark. SSDLite and Faster R-CNN are additional
+            COCO-pretrained baselines, not models from the selected papers. Run
+            the included COCO evaluation for a fairer comparison.
           </p>
         </section>
       </main>

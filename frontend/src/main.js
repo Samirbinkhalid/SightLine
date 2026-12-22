@@ -23,7 +23,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color("#0a1a24");
 scene.fog = new THREE.Fog("#0a1a24", 8, 24);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-camera.position.set(0, 4.5, 10.8);
+camera.position.set(0, 5.2, 13.6);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -35,8 +35,8 @@ sceneContainer.prepend(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.minDistance = 5;
-controls.maxDistance = 17;
+controls.minDistance = 6;
+controls.maxDistance = 26;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.target.set(0, 1.1, 0);
 
@@ -64,6 +64,24 @@ scene.add(grid);
 
 const groups = [];
 const interactiveMeshes = [];
+const modelDefinitions = [
+  { id: "yolov5", label: "YOLOv5u", sceneLabel: "YOLOv5u", color: "#66e4d3", className: "model-a-text" },
+  { id: "retinanet", label: "RetinaNet", sceneLabel: "RETINANET", color: "#ffb36b", className: "model-b-text" },
+  {
+    id: "ssdlite",
+    label: "SSDLite MobileNetV3 Large",
+    sceneLabel: "SSDLITE",
+    color: "#bd9cff",
+    className: "model-c-text",
+  },
+  {
+    id: "fasterrcnn",
+    label: "Faster R-CNN ResNet-50 FPN V2",
+    sceneLabel: "FASTER R-CNN",
+    color: "#76b7ff",
+    className: "model-d-text",
+  },
+];
 
 function makePedestal(x, color, label) {
   const group = new THREE.Group();
@@ -107,15 +125,16 @@ function makePedestal(x, color, label) {
   return group;
 }
 
-const modelGroups = [
-  makePedestal(-2.2, "#66e4d3", "YOLOv5"),
-  makePedestal(2.2, "#ffb36b", "RETINANET"),
-];
+const modelGroups = modelDefinitions.map((model, index) => {
+  const x = (index - (modelDefinitions.length - 1) / 2) * 3.2;
+  return makePedestal(x, model.color, model.sceneLabel);
+});
 
 function resizeScene() {
   const width = sceneContainer.clientWidth;
   const height = sceneContainer.clientHeight;
   if (!width || !height) return;
+  camera.position.set(0, width < 600 ? 6.2 : 5.2, width < 600 ? 18 : 13.6);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height, false);
@@ -162,9 +181,9 @@ function clearDetections() {
 
 function addDetections(models) {
   clearDetections();
-  const palette = ["#66e4d3", "#ffb36b"];
   models.forEach((model, modelIndex) => {
     const host = modelGroups[modelIndex];
+    const color = modelDefinitions[modelIndex].color;
     const items = model.detections.slice(0, 24);
     items.forEach((detection, index) => {
       const score = Math.max(0.08, Math.min(1, detection.score));
@@ -173,8 +192,8 @@ function addDetections(models) {
       const radius = 0.075 + score * 0.075;
       const geometry = new THREE.SphereGeometry(radius, 18, 14);
       const material = new THREE.MeshStandardMaterial({
-        color: palette[modelIndex],
-        emissive: palette[modelIndex],
+        color,
+        emissive: color,
         emissiveIntensity: 0.4 + score * 0.6,
         roughness: 0.25,
         metalness: 0.18,
@@ -197,11 +216,12 @@ function addDetections(models) {
 function renderResults(models) {
   resultsContainer.replaceChildren();
   models.forEach((model, index) => {
+    const definition = modelDefinitions[index];
     const card = document.createElement("article");
     card.className = "result-card";
     const label = document.createElement("span");
-    label.className = `model-label ${index === 0 ? "model-a-text" : "model-b-text"}`;
-    label.textContent = index === 0 ? "MODEL A" : "MODEL B";
+    label.className = `model-label ${definition.className}`;
+    label.textContent = `MODEL ${String.fromCharCode(65 + index)}`;
     const title = document.createElement("h3");
     title.textContent = model.name;
     const meta = document.createElement("div");
@@ -236,6 +256,23 @@ function renderResults(models) {
   });
 }
 
+function renderWaitingResults() {
+  resultsContainer.replaceChildren();
+  modelDefinitions.forEach((model, index) => {
+    const card = document.createElement("article");
+    card.className = "result-card placeholder";
+    const label = document.createElement("span");
+    label.className = `model-label ${model.className}`;
+    label.textContent = `MODEL ${String.fromCharCode(65 + index)}`;
+    const title = document.createElement("h3");
+    title.textContent = model.label;
+    const message = document.createElement("p");
+    message.textContent = "Waiting for an image";
+    card.append(label, title, message);
+    resultsContainer.append(card);
+  });
+}
+
 function setSelectedFile(file) {
   if (!file) return;
   if (!file.type.startsWith("image/")) {
@@ -253,7 +290,7 @@ function setSelectedFile(file) {
   previewWrap.hidden = false;
   dropZone.hidden = true;
   analyzeButton.disabled = false;
-  setStatus("Image ready. Analyze to compare both models.");
+  setStatus("Image ready. Analyze to compare all four models.");
 }
 
 function setStatus(message, isError = false) {
@@ -293,9 +330,7 @@ document.querySelector("#clear-image").addEventListener("click", () => {
   speakButton.disabled = true;
   clearDetections();
   emptyState.hidden = false;
-  resultsContainer.innerHTML = `
-    <article class="result-card placeholder"><span class="model-label model-a-text">MODEL A</span><h3>YOLOv5u</h3><p>Waiting for an image</p></article>
-    <article class="result-card placeholder"><span class="model-label model-b-text">MODEL B</span><h3>RetinaNet</h3><p>Waiting for an image</p></article>`;
+  renderWaitingResults();
   setStatus("Select an image to begin.");
 });
 
@@ -304,7 +339,7 @@ analyzeButton.addEventListener("click", async () => {
   analyzeButton.disabled = true;
   analyzeButton.classList.add("loading");
   buttonLabel.textContent = "Analyzing image…";
-  setStatus("Running both detectors. The first request may take longer while models load.");
+  setStatus("Running all four detectors. The first request may take longer while models load.");
   const body = new FormData();
   body.append("image", selectedFile);
   try {
@@ -314,14 +349,19 @@ analyzeButton.addEventListener("click", async () => {
       throw new Error(details.detail || `The inference API returned HTTP ${response.status}.`);
     }
     const data = await response.json();
-    if (!Array.isArray(data.models) || data.models.length !== 2) {
-      throw new Error("The API response did not contain results from both models.");
+    if (!Array.isArray(data.models)) {
+      throw new Error("The API response did not contain a model result list.");
+    }
+    if (data.models.length !== modelDefinitions.length) {
+      throw new Error(
+        `The API returned ${data.models.length} models; four are expected. Stop and restart run-local.bat to load the updated backend.`,
+      );
     }
     comparison = data;
     addDetections(data.models);
     renderResults(data.models);
     speakButton.disabled = false;
-    setStatus("Live predictions received from both models.");
+    setStatus("Live predictions received from all four models.");
   } catch (error) {
     setStatus(`${error.message} Check the API URL and Space status, then try again.`, true);
   } finally {

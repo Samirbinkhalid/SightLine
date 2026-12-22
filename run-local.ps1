@@ -135,7 +135,11 @@ if (-not (Test-Path $nodeMarker) -or (Get-Content $nodeMarker -Raw).Trim() -ne $
 $apiProcess = $null
 $frontendProcess = $null
 try {
-    Write-Host "Starting the API and loading both vision models. The first run may take several minutes."
+    if (Test-ApiReady) {
+        throw "Sightline is already running on port 7860. Stop the previous run-local.bat session before starting it again."
+    }
+
+    Write-Host "Starting the API and loading all four vision models. The first run may take several minutes."
     $apiProcess = Start-Process -FilePath $venvPython `
         -ArgumentList @("-m", "uvicorn", "app:app", "--host", "127.0.0.1", "--port", "7860") `
         -WorkingDirectory $backend -PassThru

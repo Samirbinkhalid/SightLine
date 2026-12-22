@@ -10,24 +10,49 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, UnidentifiedImageError
 from torchvision.models.detection import (
+    FasterRCNN_ResNet50_FPN_V2_Weights,
     RetinaNet_ResNet50_FPN_V2_Weights,
+    SSDLite320_MobileNet_V3_Large_Weights,
+    fasterrcnn_resnet50_fpn_v2,
     retinanet_resnet50_fpn_v2,
+    ssdlite320_mobilenet_v3_large,
 )
 from ultralytics import YOLO
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 CONFIDENCE_THRESHOLD = 0.25
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+MODEL_IDS = ("yolov5", "retinanet", "ssdlite", "fasterrcnn")
+MODEL_NAMES = {
+    "yolov5": "YOLOv5u (COCO pretrained)",
+    "retinanet": "RetinaNet ResNet-50 FPN V2 (COCO pretrained)",
+    "ssdlite": "SSDLite MobileNetV3 Large (COCO pretrained)",
+    "fasterrcnn": "Faster R-CNN ResNet-50 FPN V2 (COCO pretrained)",
+}
 models: dict[str, Any] = {}
-retinanet_labels: list[str] = []
+model_labels: dict[str, list[str]] = {}
 
 
 def load_models() -> None:
-    global retinanet_labels
+    models.clear()
+    model_labels.clear()
     models["yolov5"] = YOLO("yolov5su.pt")
-    weights = RetinaNet_ResNet50_FPN_V2_Weights.DEFAULT
-    models["retinanet"] = retinanet_resnet50_fpn_v2(weights=weights).to(DEVICE).eval()
-    retinanet_labels = weights.meta["categories"]
+    torchvision_models = (
+        ("retinanet", RetinaNet_ResNet50_FPN_V2_Weights.DEFAULT, retinanet_resnet50_fpn_v2),
+        (
+            "ssdlite",
+            SSDLite320_MobileNet_V3_Large_Weights.DEFAULT,
+            ssdlite320_mobilenet_v3_large,
+        ),
+        (
+            "fasterrcnn",
+            FasterRCNN_ResNet50_FPN_V2_Weights.DEFAULT,
+            fasterrcnn_resnet50_fpn_v2,
+        ),
+    )
+    for model_id, weights, constructor in torchvision_models:
+        models[model_id] = constructor(weights=weights).to(DEVICE).eval()
+        model_labels[model_id] = weights.meta["categories"]
 
 
 def run_yolo(image: Image.Image) -> dict[str, Any]:
@@ -55,19 +80,19 @@ def run_yolo(image: Image.Image) -> dict[str, Any]:
             )
     return {
         "id": "yolov5",
-        "name": "YOLOv5u (COCO pretrained)",
+        "name": MODEL_NAMES["yolov5"],
         "inference_ms": round(elapsed_ms, 2),
         "detections": detections,
     }
 
 
-def run_retinanet(image: Image.Image) -> dict[str, Any]:
+def run_torchvision_model(model_id: str, image: Image.Image) -> dict[str, Any]:
     from torchvision.transforms.functional import pil_to_tensor
 
     started = time.perf_counter()
     tensor = pil_to_tensor(image.convert("RGB")).to(DEVICE).float() / 255.0
     with torch.inference_mode():
-        prediction = models["retinanet"]([tensor])[0]
+        prediction = models[model_id]([tensor])[0]
     if DEVICE.type == "cuda":
         torch.cuda.synchronize()
     elapsed_ms = (time.perf_counter() - started) * 1000
@@ -83,14 +108,14 @@ def run_retinanet(image: Image.Image) -> dict[str, Any]:
         class_id = int(label_id.item())
         detections.append(
             {
-                "label": retinanet_labels[class_id],
+                "label": model_labels[model_id][class_id],
                 "score": confidence,
                 "box": [round(float(value), 2) for value in box.tolist()],
             }
         )
     return {
-        "id": "retinanet",
-        "name": "RetinaNet ResNet-50 FPN (COCO pretrained)",
+        "id": model_id,
+        "name": MODEL_NAMES[model_id],
         "inference_ms": round(elapsed_ms, 2),
         "detections": detections,
     }
@@ -98,7 +123,12 @@ def run_retinanet(image: Image.Image) -> dict[str, Any]:
 
 def compare(image: Image.Image) -> dict[str, Any]:
     rgb_image = image.convert("RGB")
-    return {"models": [run_yolo(rgb_image), run_retinanet(rgb_image)]}
+    return {
+        "models": [
+            run_yolo(rgb_image),
+            *[run_torchvision_model(model_id, rgb_image) for model_id in MODEL_IDS[1:]],
+        ]
+    }
 
 
 @asynccontextmanager
@@ -109,7 +139,10 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Sightline Model Comparison API",
-    description="Experimental object-detection comparison. Not for real-world mobility decisions.",
+    description=(
+        "Experimental comparison of four COCO-pretrained object detectors. "
+        "Not for real-world mobility decisions."
+    ),
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -130,14 +163,14 @@ app.add_middleware(
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    if len(models) != 2:
+    if any(model_id not in models for model_id in MODEL_IDS):
         raise HTTPException(status_code=503, detail="Detection models are still loading.")
     return {"status": "ready", "device": str(DEVICE)}
 
 
 @app.post("/api/compare")
 def compare_image(image: UploadFile = File(...)) -> dict[str, Any]:
-    if len(models) != 2:
+    if any(model_id not in models for model_id in MODEL_IDS):
         raise HTTPException(status_code=503, detail="Detection models are not ready.")
     if image.content_type not in {"image/jpeg", "image/png", "image/webp"}:
         raise HTTPException(status_code=415, detail="Upload a JPEG, PNG, or WEBP image.")
@@ -166,8 +199,8 @@ def gradio_compare(image: Image.Image) -> dict[str, Any]:
 demo = gr.Interface(
     fn=gradio_compare,
     inputs=gr.Image(type="pil", label="Scene image"),
-    outputs=gr.JSON(label="YOLOv5 and RetinaNet detections"),
-    title="Sightline: compare two object detectors",
+    outputs=gr.JSON(label="Four-model detection results"),
+    title="Sightline: compare four object detectors",
     description=(
         "Upload an image to compare live COCO-pretrained detections. "
         "Experimental only; never rely on results for navigation or safety."

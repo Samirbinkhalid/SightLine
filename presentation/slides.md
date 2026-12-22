@@ -7,7 +7,7 @@ paginate: true
 # Sightline
 ## An Intelligent Visual Assistant Prototype
 
-**Live comparison of YOLOv5 and RetinaNet**
+**Live comparison of four COCO-pretrained detectors**
 
 ---
 
@@ -34,7 +34,8 @@ Instructor approval of paper selection: **pending**
 ## Proposed system
 
 1. User uploads one scene image.
-2. API runs both pretrained detectors on that same image.
+2. API runs four COCO-pretrained detectors: YOLOv5u, RetinaNet, SSDLite, and
+   Faster R-CNN.
 3. Frontend presents labels/confidence and a live 3D comparison.
 4. Optional speech reads model detections with an explicit safety disclaimer.
 
@@ -42,7 +43,7 @@ Instructor approval of paper selection: **pending**
 
 ## Experimental design
 
-- Same COCO images and COCOeval metrics for both models.
+- Same COCO images and COCOeval metrics for all four models.
 - Report mAP@[.50:.95], mAP@.50, inference time, and state-dict size.
 - Document device, software versions, threshold, and warm-up policy.
 - Current numbers: **pending full validation-set evaluation**.
@@ -56,6 +57,8 @@ Instructor approval of paper selection: **pending**
 - RetinaNet paper reports 39.1 COCO test-dev AP at 5 FPS for its cited setup.
 - These paper figures use different protocols and are not a head-to-head result.
 - Public pretrained checkpoints here are proxies, not exact paper reproductions.
+- SSDLite MobileNetV3 Large and Faster R-CNN ResNet-50 FPN V2 are extra
+  baselines, not models from the selected papers.
 
 ---
 
@@ -72,4 +75,5 @@ Instructor approval of paper selection: **pending**
 
 - Ben Atitallah et al., *Ain Shams Engineering Journal*, 15 (2024), 102387.
 - Lin et al., “Focal Loss for Dense Object Detection,” ICCV 2017.
-- Ultralytics YOLOv5; torchvision RetinaNet; COCO; Three.js; FastAPI.
+- Ultralytics YOLOv5; torchvision RetinaNet, SSDLite, Faster R-CNN; COCO;
+  Three.js; FastAPI.

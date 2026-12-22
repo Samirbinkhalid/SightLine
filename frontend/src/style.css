@@ -64,6 +64,8 @@ h2 { margin-bottom: 0; font: 600 19px Manrope, sans-serif; letter-spacing: -.025
 .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
 .model-a { background: var(--cyan); box-shadow: 0 0 9px rgba(102, 228, 211, .5); }
 .model-b { background: var(--orange); box-shadow: 0 0 9px rgba(255, 179, 107, .5); }
+.model-c { background: #bd9cff; box-shadow: 0 0 9px rgba(189, 156, 255, .5); }
+.model-d { background: #76b7ff; box-shadow: 0 0 9px rgba(118, 183, 255, .5); }
 .legend .legend-note { margin-left: auto; color: #667e89; font-size: 9px; letter-spacing: .04em; }
 .control-card { padding: 24px; }
 .control-card h2 { margin-bottom: 9px; }
@@ -94,12 +96,14 @@ h2 { margin-bottom: 0; font: 600 19px Manrope, sans-serif; letter-spacing: -.025
 .section-title .eyebrow { margin-bottom: 8px; }
 .section-title .text-button { padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; color: #a9bdc3; }
 .section-title .text-button:disabled { opacity: .4; cursor: not-allowed; }
-.results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
 .result-card { min-height: 176px; padding: 20px; }
 .result-card h3 { margin: 7px 0 10px; font: 600 15px Manrope, sans-serif; }
 .model-label { font: 10px "DM Mono", monospace; letter-spacing: .1em; }
 .model-a-text { color: var(--cyan); }
 .model-b-text { color: var(--orange); }
+.model-c-text { color: #bd9cff; }
+.model-d-text { color: #76b7ff; }
 .placeholder p { margin: 0; color: #708893; font-size: 11px; }
 .result-meta { display: flex; gap: 14px; margin-bottom: 14px; color: #8198a1; font: 10px "DM Mono", monospace; }
 .detection-list { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -123,6 +127,10 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 30px
   .drop-zone, .preview-wrap { grid-row: span 3; }
   .analyze-button { align-self: end; }
   .status-message { align-self: start; }
+}
+
+@media (max-width: 1100px) {
+  .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 560px) {
