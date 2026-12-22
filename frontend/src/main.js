@@ -20,8 +20,8 @@ let comparison = null;
 let currentUrl = null;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#0a1a24");
-scene.fog = new THREE.Fog("#0a1a24", 8, 24);
+scene.background = new THREE.Color("#080a18");
+scene.fog = new THREE.Fog("#080a18", 8, 25);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 camera.position.set(0, 5.2, 13.6);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
@@ -40,25 +40,28 @@ controls.maxDistance = 26;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.target.set(0, 1.1, 0);
 
-scene.add(new THREE.HemisphereLight("#b5e5e4", "#13212b", 2.2));
-const keyLight = new THREE.DirectionalLight("#d1fff5", 3);
+scene.add(new THREE.HemisphereLight("#d5e8ff", "#24113b", 2.1));
+const keyLight = new THREE.DirectionalLight("#c7fff8", 3);
 keyLight.position.set(-4, 8, 6);
 keyLight.castShadow = true;
 scene.add(keyLight);
-const fillLight = new THREE.PointLight("#3c9f9b", 18, 12);
+const fillLight = new THREE.PointLight("#2de6ff", 22, 16);
 fillLight.position.set(2, 4, -2);
 scene.add(fillLight);
+const accentLight = new THREE.PointLight("#bd59ff", 20, 15);
+accentLight.position.set(-4, 3, 1);
+scene.add(accentLight);
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(30, 30),
-  new THREE.MeshStandardMaterial({ color: "#0b1c26", roughness: 0.85, metalness: 0.05 }),
+  new THREE.MeshStandardMaterial({ color: "#0d1020", roughness: 0.78, metalness: 0.14 }),
 );
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.02;
 ground.receiveShadow = true;
 scene.add(ground);
 
-const grid = new THREE.GridHelper(16, 32, "#284b55", "#18323c");
+const grid = new THREE.GridHelper(16, 32, "#744d9b", "#17465c");
 grid.position.y = 0.005;
 scene.add(grid);
 
@@ -99,7 +102,7 @@ function makePedestal(x, color, label) {
   group.add(base);
   const inner = new THREE.Mesh(
     new THREE.CylinderGeometry(1.12, 1.12, 0.08, 48),
-    new THREE.MeshStandardMaterial({ color: "#102832", metalness: 0.35, roughness: 0.65 }),
+    new THREE.MeshStandardMaterial({ color: "#12152b", metalness: 0.45, roughness: 0.52 }),
   );
   inner.position.y = 0.22;
   group.add(inner);
