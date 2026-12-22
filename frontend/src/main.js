@@ -225,6 +225,12 @@ function renderResults(models) {
       chip.append(score);
       list.append(chip);
     });
+    if (model.detections.length > sorted.length) {
+      const summary = document.createElement("small");
+      summary.className = "detection-summary";
+      summary.textContent = `Showing top ${sorted.length} of ${model.detections.length} by confidence.`;
+      list.append(summary);
+    }
     card.append(label, title, meta, list);
     resultsContainer.append(card);
   });
