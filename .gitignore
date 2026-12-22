@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+evaluation/results/
+*.pt
+*.onnx
+1-s2.0-S2090447923002769-main.pdf
+.DS_Store

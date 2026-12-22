@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07131c" />
+    <meta
+      name="description"
+      content="Compare two live object detectors in a 3D visual assistant prototype."
+    />
+    <title>Sightline — Visual Assistant Lab</title>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Sightline home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>SIGHTLINE <span class="brand-light">/ LAB</span></span>
+        </a>
+        <div class="topbar-note"><span class="status-dot"></span> RESEARCH PROTOTYPE</div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow">COMPUTER VISION · ACCESSIBILITY</p>
+          <h1>See the scene.<br /><span>Compare the signal.</span></h1>
+          <p class="intro-copy">
+            Explore how two object detectors interpret one image. Upload a scene
+            to populate a live 3D comparison with model predictions.
+          </p>
+        </section>
+
+        <section class="workspace" aria-label="Visual model comparison">
+          <div class="scene-card">
+            <div class="scene-heading">
+              <div>
+                <p class="eyebrow">LIVE COMPARISON</p>
+                <h2>Detection field</h2>
+              </div>
+              <span class="scene-hint">DRAG TO ROTATE · SCROLL TO ZOOM</span>
+            </div>
+            <div id="scene" role="img" aria-label="Interactive 3D visualization of model detections">
+              <div id="scene-empty" class="scene-empty">
+                <div class="empty-orbit" aria-hidden="true"><span></span></div>
+                <p>Upload an image to map detections</p>
+                <small>Each point represents a detected object</small>
+              </div>
+              <div id="scene-tooltip" class="scene-tooltip" hidden></div>
+            </div>
+            <div class="legend" aria-label="Model legend">
+              <span><i class="legend-dot model-a"></i> YOLOv5</span>
+              <span><i class="legend-dot model-b"></i> RetinaNet</span>
+              <span class="legend-note">Point height and size = confidence</span>
+            </div>
+          </div>
+
+          <aside class="control-card">
+            <p class="eyebrow">INPUT IMAGE</p>
+            <h2>Describe a scene</h2>
+            <p class="muted">Choose a photo to compare live model predictions.</p>
+            <label id="drop-zone" class="drop-zone" for="image-input" tabindex="0">
+              <input id="image-input" type="file" accept="image/*" />
+              <span class="upload-icon" aria-hidden="true">↑</span>
+              <strong>Drop an image here</strong>
+              <span>or browse files · JPG, PNG, WEBP</span>
+            </label>
+            <div id="preview-wrap" class="preview-wrap" hidden>
+              <img id="image-preview" alt="Selected image preview" />
+              <button id="clear-image" class="text-button" type="button">Remove image</button>
+            </div>
+            <button id="analyze-button" class="analyze-button" type="button" disabled>
+              <span id="button-label">Analyze scene</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+            <p id="status-message" class="status-message" role="status" aria-live="polite">
+              Select an image to begin.
+            </p>
+            <div class="divider"></div>
+            <div class="notice">
+              <span aria-hidden="true">ⓘ</span>
+              <p>Experimental only. Never rely on this demo for real-world navigation or safety.</p>
+            </div>
+          </aside>
+        </section>
+
+        <section class="results-section" aria-labelledby="results-title">
+          <div class="section-title">
+            <div>
+              <p class="eyebrow">MODEL OUTPUTS</p>
+              <h2 id="results-title">Prediction breakdown</h2>
+            </div>
+            <button id="speak-button" class="text-button" type="button" disabled>
+              <span aria-hidden="true">◖))</span> Read summary
+            </button>
+          </div>
+          <div id="results" class="results-grid">
+            <article class="result-card placeholder">
+              <span class="model-label model-a-text">MODEL A</span>
+              <h3>YOLOv5u</h3>
+              <p>Waiting for an image</p>
+            </article>
+            <article class="result-card placeholder">
+              <span class="model-label model-b-text">MODEL B</span>
+              <h3>RetinaNet</h3>
+              <p>Waiting for an image</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="paper-note" aria-labelledby="paper-title">
+          <div>
+            <p class="eyebrow">PAPER COMPARISON</p>
+            <h2 id="paper-title">Two approaches, one input</h2>
+          </div>
+          <p>
+            The reference study reports <strong>81.02% mAP at 67 FPS</strong>
+            for its modified YOLOv5 and <strong>76.41% mAP at 89 FPS</strong>
+            after compression. RetinaNet's original paper reports COCO test-dev
+            AP; these paper results use different data and protocols and are not
+            a head-to-head benchmark. Run the included COCO evaluation for a
+            fairer comparison.
+          </p>
+        </section>
+      </main>
+
+      <footer>
+        <span>SIGHTLINE / VISUAL ASSISTANT RESEARCH DEMO</span>
+        <span>Not a substitute for a cane, guide dog, or trained support.</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

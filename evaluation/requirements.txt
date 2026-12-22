@@ -1,0 +1,2 @@
+-r ../backend/space/requirements.txt
+pycocotools==2.0.8
